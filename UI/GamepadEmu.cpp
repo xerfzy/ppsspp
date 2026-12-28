@@ -38,6 +38,10 @@
 const float TOUCH_SCALE_FACTOR = 1.5f;
 
 static uint32_t usedPointerMask = 0;
+// Pointers that went down on a button (not a stick or D-pad).
+static uint32_t buttonPointerMask = 0;
+// The ones of those that can also turn the camera. They hold their button until released, wherever they go.
+static uint32_t cameraButtonPointerMask = 0;
 static uint32_t analogPointerMask = 0;
 
 static float g_gamepadOpacity;
@@ -144,10 +148,11 @@ bool MultiTouchButton::Touch(const TouchInput &input) {
 	if ((input.flags & TouchInputFlags::DOWN) && bounds_.Contains(input.x, input.y)) {
 		pointerDownMask_ |= 1 << input.id;
 		usedPointerMask |= 1 << input.id;
+		buttonPointerMask |= 1 << input.id;
 		if (CanGlide() && !primaryButton[input.id])
 			primaryButton[input.id] = this;
 	}
-	if (input.flags & TouchInputFlags::MOVE) {
+	if ((input.flags & TouchInputFlags::MOVE) && !(cameraButtonPointerMask & (1 << input.id))) {
 		if (!(input.flags & TouchInputFlags::MOUSE) || input.buttons) {
 			bool ignorePress = false;
 			if (g_activeGesturePointers.count(input.id)) {
@@ -169,11 +174,13 @@ bool MultiTouchButton::Touch(const TouchInput &input) {
 	if (input.flags & TouchInputFlags::UP) {
 		pointerDownMask_ &= ~(1 << input.id);
 		usedPointerMask &= ~(1 << input.id);
+		buttonPointerMask &= ~(1 << input.id);
 		primaryButton[input.id] = nullptr;
 	}
 	if (input.flags & TouchInputFlags::RELEASE_ALL) {
 		pointerDownMask_ = 0;
 		usedPointerMask = 0;
+		buttonPointerMask = 0;
 	}
 	return retval;
 }
@@ -1176,6 +1183,8 @@ const GestureControlConfig &GestureGamepad::GetZone() {
 }
 
 GestureGamepad::~GestureGamepad() {
+	cameraButtonPointerMask &= ~cameraButtonPointers_;
+	buttonPointerMask &= ~cameraButtonPointers_;
 	ReleaseCameraDrag();
 	if (dragPointerId_ != -1) {
 		g_activeGesturePointers.erase(dragPointerId_);
@@ -1280,6 +1289,60 @@ void GestureGamepad::UpdateCameraDrag() {
 	}
 }
 
+// Lets a finger that holds a button turn the camera too, like when sprinting or shooting. Only with
+// direct aiming, otherwise turning could press other buttons. Returns true if the event was handled.
+bool GestureGamepad::TouchCameraButton(const TouchInput &input) {
+	const uint32_t pointer = 1 << input.id;
+	const bool inZone = (input.x < bounds_.w * 0.5f) == (zoneIndex_ == 0);
+	if (input.flags & TouchInputFlags::RELEASE_ALL) {
+		cameraButtonPointerMask = 0;
+		cameraButtonPointers_ = 0;
+		return false;
+	}
+	if ((input.flags & TouchInputFlags::DOWN) && inZone) {
+		const bool dragging = dragPointerId_ != -1 && !(cameraButtonPointers_ & (1 << dragPointerId_));
+		if (!dragging) {
+			// The newest finger turns the camera, so that it's possible while holding a trigger.
+			dragPointerId_ = -1;
+		}
+		if ((buttonPointerMask & pointer) && GetZone().iCameraDrag != (int)CameraDragOutput::OFF &&
+			DirectCamera_GetState() != DirectCameraState::UNSUPPORTED) {
+			cameraButtonPointerMask |= pointer;
+			cameraButtonPointers_ |= pointer;
+			if (!dragging) {
+				dragPointerId_ = input.id;
+				downX_ = input.x;
+				downY_ = input.y;
+				cameraButtonMoved_ = false;
+			}
+			return true;
+		}
+		return false;
+	}
+	if (!(cameraButtonPointers_ & pointer)) {
+		return false;
+	}
+	if ((input.flags & TouchInputFlags::MOVE) && input.id == dragPointerId_) {
+		if (cameraButtonMoved_) {
+			deltaX_ += input.x - lastX_;
+			deltaY_ += input.y - lastY_;
+		} else {
+			// Don't turn from just pressing the button.
+			const float dx = input.x - downX_, dy = input.y - downY_;
+			cameraButtonMoved_ = dx * dx + dy * dy > 8.0f * 8.0f;
+		}
+		lastX_ = input.x;
+		lastY_ = input.y;
+	}
+	if (input.flags & TouchInputFlags::UP) {
+		cameraButtonPointerMask &= ~pointer;
+		cameraButtonPointers_ &= ~pointer;
+		if (input.id == dragPointerId_)
+			dragPointerId_ = -1;
+	}
+	return true;
+}
+
 bool GestureGamepad::Touch(const TouchInput &input) {
 	// See the comment in MultiTouchButton::Touch().
 	if (input.id < 0 || input.id >= TOUCH_MAX_POINTERS) {
@@ -1287,6 +1350,10 @@ bool GestureGamepad::Touch(const TouchInput &input) {
 	}
 
 	const GestureControlConfig &zone = GetZone();
+
+	if (TouchCameraButton(input)) {
+		return false;
+	}
 
 	if (usedPointerMask & (1 << input.id)) {
 		if (input.id == dragPointerId_)

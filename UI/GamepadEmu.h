@@ -226,6 +226,7 @@ protected:
 
 private:
 	const GestureControlConfig &GetZone();
+	bool TouchCameraButton(const TouchInput &input);
 	void UpdateCameraDrag();
 	void ReleaseCameraDrag();
 	void ReleaseCameraInputs();
@@ -250,6 +251,8 @@ private:
 	CameraDragAxis cameraY_;
 	double lastCameraUpdate_ = 0.0;
 	uint32_t cameraButtons_ = 0;  // The buttons camera drag is holding down.
+	uint32_t cameraButtonPointers_ = 0;  // Fingers that hold a button and can turn the camera.
+	bool cameraButtonMoved_ = false;
 	int cameraStick_ = -1;  // The stick camera drag has moved off center, or -1.
 	ControlMapper* controlMapper_;
 };
