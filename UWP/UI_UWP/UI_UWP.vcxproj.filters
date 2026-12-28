@@ -211,6 +211,7 @@
     <ClInclude Include="..\..\UI\DiscordIntegration.h" />
     <ClInclude Include="..\..\UI\GameInfoCache.h" />
     <ClInclude Include="..\..\UI\GamepadEmu.h" />
+    <ClInclude Include="..\..\UI\CameraDrag.h" />
     <ClInclude Include="..\..\UI\OnScreenDisplay.h" />
     <ClInclude Include="..\..\UI\ProfilerDraw.h" />
     <ClInclude Include="..\..\UI\Theme.h" />

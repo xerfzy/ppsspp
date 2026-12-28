@@ -314,6 +314,9 @@
     <ClInclude Include="GamepadEmu.h">
       <Filter>Views</Filter>
     </ClInclude>
+    <ClInclude Include="CameraDrag.h">
+      <Filter>Views</Filter>
+    </ClInclude>
     <ClInclude Include="JoystickHistoryView.h">
       <Filter>Views</Filter>
     </ClInclude>

@@ -130,6 +130,7 @@
     <ClInclude Include="GameButton.h" />
     <ClInclude Include="GameInfoCache.h" />
     <ClInclude Include="GamepadEmu.h" />
+    <ClInclude Include="CameraDrag.h" />
     <ClInclude Include="GameScreen.h" />
     <ClInclude Include="GamePacker.h" />
     <ClInclude Include="GameSettingsScreen.h" />
