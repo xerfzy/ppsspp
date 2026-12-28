@@ -1,3 +1,47 @@
+PPSSPP with touch camera aiming (unofficial fork)
+=================================================
+
+This is a fork of [PPSSPP](https://github.com/hrydgard/ppsspp), the PSP emulator by Henrik Rydgård and many contributors. It adds one thing: you can turn the camera by dragging your finger on the screen, like in PUBG Mobile and other phone shooters.
+
+It isn't made or supported by the PPSSPP team. Please report problems with this fork [here](https://github.com/xerfzy/ppsspp/issues), not to them.
+
+**[Download the Android app](https://github.com/xerfzy/ppsspp/releases)** (64-bit ARM phones). It installs next to the official PPSSPP and doesn't replace it. No games are included, you need your own.
+
+Supported games
+---------------
+
+| Game | Version | What works |
+|---|---|---|
+| Call of Duty: Roads to Victory | US (ULUS10218) | Looking around and aiming, also when zoomed in |
+| Grand Theft Auto: Vice City Stories | US (ULUS10160) | Camera on foot and in vehicles, free aiming, sniper scope |
+
+More games will be added over time. Other regions of these two games don't have direct aiming yet.
+
+In all other games, dragging can press the face buttons or D-pad, or move a stick, whichever the game uses for its camera. That works in many more games, but it can't be as smooth, because the game still limits how fast you turn.
+
+How to turn it on
+-----------------
+
+1. Open Settings > Controls > Gesture mapping > Right side.
+2. Set "Drag to turn camera" to anything but Off. In the supported games it doesn't matter which one you pick. In other games, pick what the game uses for its camera.
+3. Drag on the right half of the screen to look around. Change "Direct aim sensitivity" if it's too fast or slow.
+
+In Vice City Stories, hold R and drag to aim freely.
+
+How it works
+------------
+
+- PSP games expect buttons or a stick, which only tell the game to turn left or right at its own speed. In the supported games, this fork changes the direction that the player or camera is facing in the game's memory instead. The view moves exactly as far as your finger does, with no deadzone or turn speed limit.
+- This happens just before the game reads the controls, so it doesn't get in the way of the game's own updates.
+- Dragging is slower when you zoom in, so aiming through a scope stays precise.
+- In Vice City Stories, dragging while you aim switches from the automatic lock-on to the game's own free aim.
+- In the supported games, a button stays held if your thumb slides off it, until you lift it. Sliding also turns the camera, so you can sprint or shoot and aim with the same thumb.
+- It does nothing while the game is paused.
+
+Every game stores its camera differently, so each one has to be added by hand. The code for that is in [Core/DirectCamera.cpp](Core/DirectCamera.cpp), and the touch part is in [UI/GamepadEmu.cpp](UI/GamepadEmu.cpp).
+
+The license is the same as for PPSSPP, GPL 2.0 or later. The original README follows.
+
 PPSSPP - a fast and portable PSP emulator
 =========================================
 
