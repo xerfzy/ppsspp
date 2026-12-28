@@ -277,11 +277,15 @@ DirectCameraState UpdateOrbit(const OrbitCamera &game, float yawMove, float pitc
 		g_viewYaw = remainderf(g_viewYaw - yawMove, 2.0f * (float)M_PI);
 		// The same limits as in the game, 20 degrees down and 40 up.
 		g_viewPitch = std::clamp(g_viewPitch + pitchMove, -0.349f, 0.698f);
-		Vec3 pivot;
+		Vec3 pivot, aim;
 		const u32 object = Memory::IsValid4AlignedAddress(player + game.freeAimObjectOffset) ?
 			Memory::ReadUnchecked_U32(player + game.freeAimObjectOffset) + game.positionOffset : 0;
-		if (ReadVec3(cam + 0x30, &pivot) && Memory::IsValid4AlignedRange(object, 12)) {
-			const float dist = 30.0f;
+		if (ReadVec3(cam + 0x30, &pivot) && ReadVec3(object, &aim)) {
+			// The gun is to the side of the camera, so shots only hit what's under the crosshair if this is at
+			// the same distance. After shooting, the game pulls it in to what's in front of it, but never
+			// pushes it out. So keep its distance, but always try a little farther.
+			const float dx = aim.x - pivot.x, dy = aim.y - pivot.y, dz = aim.z - pivot.z;
+			const float dist = std::clamp(sqrtf(dx * dx + dy * dy + dz * dz) * 1.1f, 1.0f, 30.0f);
 			Memory::WriteUnchecked_Float(pivot.x - dist * cosf(g_viewYaw) * cosf(g_viewPitch), object);
 			Memory::WriteUnchecked_Float(pivot.y - dist * sinf(g_viewYaw) * cosf(g_viewPitch), object + 4);
 			Memory::WriteUnchecked_Float(pivot.z + dist * sinf(g_viewPitch), object + 8);
