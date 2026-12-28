@@ -271,6 +271,20 @@ void GestureMappingScreen::CreateGestureTab(UI::LinearLayout *vert, int zoneInde
 
 	list->Add(new CheckBox(&zone.bGestureControlEnabled, co->T("Enable gesture control")))->SetRoundCorners();
 
+	static const char *cameraDragOutputs[] = { "Off", "Face buttons", "D-pad", "Left stick", "Right stick" };
+	auto cameraDragEnabled = [&zone]() {
+		return zone.iCameraDrag != (int)CameraDragOutput::OFF;
+	};
+	ChoiceGroup *cameraGroup = list->Add(new ChoiceGroup(co->T("Camera drag")));
+	cameraGroup->Add(new PopupMultiChoice(&zone.iCameraDrag, co->T("Drag to turn camera"), cameraDragOutputs, 0, ARRAY_SIZE(cameraDragOutputs), I18NCat::CONTROLS, screenManager()));
+	cameraGroup->Add(new PopupSliderChoiceFloat(&zone.fCameraDirectSensitivity, 0.05f, 5.0f, 1.0f, co->T("Direct aim sensitivity (supported games)"), 0.05f, screenManager(), "x"))->SetEnabledFunc(cameraDragEnabled);
+	cameraGroup->Add(new PopupSliderChoiceFloat(&zone.fCameraDragSensitivityX, 0.05f, 5.0f, 1.0f, co->T("Horizontal button/stick sensitivity"), 0.05f, screenManager(), "x"))->SetEnabledFunc(cameraDragEnabled);
+	cameraGroup->Add(new PopupSliderChoiceFloat(&zone.fCameraDragSensitivityY, 0.05f, 5.0f, 1.0f, co->T("Vertical button/stick sensitivity"), 0.05f, screenManager(), "x"))->SetEnabledFunc(cameraDragEnabled);
+	cameraGroup->Add(new CheckBox(&zone.bCameraDragInvertY, co->T("Invert vertical")))->SetEnabledFunc(cameraDragEnabled);
+	cameraGroup->Add(new PopupSliderChoiceFloat(&zone.fCameraDragDeadzone, 0.0f, 0.9f, 0.2f, co->T("Skip game's stick deadzone"), 0.05f, screenManager()))->SetEnabledFunc([&zone]() {
+		return zone.iCameraDrag == (int)CameraDragOutput::LEFT_STICK || zone.iCameraDrag == (int)CameraDragOutput::RIGHT_STICK;
+	});
+
 	ChoiceGroup *swipeGroup = list->Add(new ChoiceGroup(co->T("Swipe")));
 
 	swipeGroup->Add(new PopupMultiChoice(&zone.iSwipeUp, mc->T("Swipe Up"), gestureButton, 0, ARRAY_SIZE(gestureButton), I18NCat::MAPPABLECONTROLS, screenManager()))->SetEnabledPtr(&zone.bGestureControlEnabled);

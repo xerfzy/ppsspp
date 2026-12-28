@@ -21,6 +21,7 @@
 #include "Common/StringUtils.h"
 #include "Core/Debugger/WebSocket/InputSubscriber.h"
 #include "Core/Debugger/WebSocket/WebSocketUtils.h"
+#include "Core/DirectCamera.h"
 #include "Core/HLE/sceCtrl.h"
 #include "Core/HW/Display.h"
 
@@ -93,11 +94,14 @@ const std::unordered_map<std::string, uint32_t> &WebSocketInputButtonLookup() {
 	return buttonLookup;
 }
 
+static void WebSocketInputCameraSend(DebuggerRequest &req);
+
 DebuggerSubscriber *WebSocketInputInit(DebuggerEventHandlerMap &map) {
 	auto p = new WebSocketInputState();
 	map["input.buttons.send"] = [p](DebuggerRequest &req) { p->ButtonsSend(req); };
 	map["input.buttons.press"] = [p](DebuggerRequest &req) { p->ButtonsPress(req); };
 	map["input.analog.send"] = [p](DebuggerRequest &req) { p->AnalogSend(req); };
+	map["input.camera.send"] = &WebSocketInputCameraSend;
 
 	return p;
 }
@@ -234,6 +238,23 @@ static bool AnalogValue(DebuggerRequest &req, float *value, const char *name) {
 
 	*value = (float)val;
 	return true;
+}
+
+// Turn the view directly, in games DirectCamera.cpp knows (input.camera.send)
+//
+// Parameters:
+//  - yaw: required number, radians to the right.
+//  - pitch: required number, radians up.
+//
+// Response (same event name):
+//  - state: number, the DirectCameraState as of the last time the game read the controls. Only 1 (active) moves anything.
+static void WebSocketInputCameraSend(DebuggerRequest &req) {
+	double yaw = 0.0, pitch = 0.0;
+	if (!req.ParamF64("yaw", &yaw) || !req.ParamF64("pitch", &pitch))
+		return;
+	DirectCamera_Move((float)yaw, (float)pitch);
+	JsonWriter &json = req.Respond();
+	json.writeInt("state", (int)DirectCamera_GetState());
 }
 
 // Set coordinates of analog stick (input.analog.send)

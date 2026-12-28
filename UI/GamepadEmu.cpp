@@ -29,6 +29,7 @@
 #include "Common/TimeUtil.h"
 #include "Core/Config.h"
 #include "Core/Core.h"
+#include "Core/DirectCamera.h"
 #include "Core/System.h"
 #include "Core/HLE/sceCtrl.h"
 #include "Core/ControlMapper.h"
@@ -1140,7 +1141,8 @@ GamepadEmuView::GamepadEmuView(const TouchControlConfig &config, float xres, flo
 
 	// Add the two gesture zones.
 	for (int i = 0; i < 2; i++) {
-		if (g_Config.gestureControls[i].bGestureControlEnabled || g_Config.gestureControls[i].iAnalogGesture != (int)AnalogGestureStick::OFF) {
+		const GestureControlConfig &zone = g_Config.gestureControls[i];
+		if (zone.bGestureControlEnabled || zone.iAnalogGesture != (int)AnalogGestureStick::OFF || zone.iCameraDrag != (int)CameraDragOutput::OFF) {
 			// We have them both cover the whole surface, then limit in the touch handler.
 			// This is because there's no easy way to do "half the screen" in AnchorLayout.
 			// We can do more complex layout combinations, but meh.
@@ -1174,6 +1176,7 @@ const GestureControlConfig &GestureGamepad::GetZone() {
 }
 
 GestureGamepad::~GestureGamepad() {
+	ReleaseCameraDrag();
 	if (dragPointerId_ != -1) {
 		g_activeGesturePointers.erase(dragPointerId_);
 	}
@@ -1199,6 +1202,84 @@ static int AnalogGestureStickIndex(const GestureControlConfig &zone) {
 	}
 }
 
+// Doesn't go through controlMapper_, since the destructor calls this too.
+void GestureGamepad::ReleaseCameraDrag() {
+	DirectCamera_Reset();
+	ReleaseCameraInputs();
+}
+
+void GestureGamepad::ReleaseCameraInputs() {
+	cameraX_.Reset();
+	cameraY_.Reset();
+	if (cameraButtons_) {
+		__CtrlUpdateButtons(0, cameraButtons_);
+		cameraButtons_ = 0;
+	}
+	if (cameraStick_ != -1) {
+		__CtrlSetAnalogXY(cameraStick_, 0.0f, 0.0f);
+		cameraStick_ = -1;
+	}
+}
+
+void GestureGamepad::UpdateCameraDrag() {
+	const GestureControlConfig &zone = GetZone();
+	const double now = time_now_d();
+	const float dt = (float)std::clamp(now - lastCameraUpdate_, 0.0, 0.1);
+	lastCameraUpdate_ = now;
+
+	const DirectCameraState directState = DirectCamera_GetState();
+	if (directState != DirectCameraState::UNSUPPORTED) {
+		ReleaseCameraInputs();
+		if (directState == DirectCameraState::ACTIVE) {
+			// 0.2 degrees per dp at sensitivity 1.
+			const float scale = 0.2f * (float)(M_PI / 180.0) * zone.fCameraDirectSensitivity;
+			DirectCamera_Move(deltaX_ * scale, deltaY_ * scale * (zone.bCameraDragInvertY ? 1.0f : -1.0f));
+		}
+		deltaX_ = 0.0f;
+		deltaY_ = 0.0f;
+		return;
+	}
+
+	// How far to drag, in dp, for one step of turning at sensitivity 1.
+	const float dpPerStep = 20.0f;
+	cameraX_.Add(deltaX_ * zone.fCameraDragSensitivityX / dpPerStep);
+	cameraY_.Add(deltaY_ * zone.fCameraDragSensitivityY * (zone.bCameraDragInvertY ? -1.0f : 1.0f) / dpPerStep);
+	deltaX_ = 0.0f;
+	deltaY_ = 0.0f;
+
+	const CameraDragOutput output = (CameraDragOutput)zone.iCameraDrag;
+	if (output == CameraDragOutput::FACE_BUTTONS || output == CameraDragOutput::DPAD) {
+		const bool face = output == CameraDragOutput::FACE_BUTTONS;
+		const int x = cameraX_.UpdateButtons(dt);
+		const int y = cameraY_.UpdateButtons(dt);
+		uint32_t buttons = 0;
+		if (x < 0) buttons |= face ? CTRL_SQUARE : CTRL_LEFT;
+		if (x > 0) buttons |= face ? CTRL_CIRCLE : CTRL_RIGHT;
+		if (y < 0) buttons |= face ? CTRL_TRIANGLE : CTRL_UP;
+		if (y > 0) buttons |= face ? CTRL_CROSS : CTRL_DOWN;
+		if (buttons != cameraButtons_) {
+			// Only touch what we changed, on-screen buttons may be held at the same time.
+			__CtrlUpdateButtons(buttons & ~cameraButtons_, cameraButtons_ & ~buttons);
+			cameraButtons_ = buttons;
+		}
+	} else if (output == CameraDragOutput::LEFT_STICK || output == CameraDragOutput::RIGHT_STICK) {
+		const float deadzone = std::clamp(zone.fCameraDragDeadzone, 0.0f, 0.9f);
+		auto skipDeadzone = [deadzone](float v) {
+			return v == 0.0f ? 0.0f : copysignf(deadzone + (1.0f - deadzone) * fabsf(v), v);
+		};
+		const float x = skipDeadzone(cameraX_.UpdateStick(dt));
+		const float y = skipDeadzone(cameraY_.UpdateStick(dt));
+		const int stick = output == CameraDragOutput::LEFT_STICK ? CTRL_STICK_LEFT : CTRL_STICK_RIGHT;
+		if (x != 0.0f || y != 0.0f) {
+			__CtrlSetAnalogXY(stick, x, -y);
+			cameraStick_ = stick;
+		} else if (cameraStick_ != -1) {
+			__CtrlSetAnalogXY(cameraStick_, 0.0f, 0.0f);
+			cameraStick_ = -1;
+		}
+	}
+}
+
 bool GestureGamepad::Touch(const TouchInput &input) {
 	// See the comment in MultiTouchButton::Touch().
 	if (input.id < 0 || input.id >= TOUCH_MAX_POINTERS) {
@@ -1219,6 +1300,7 @@ bool GestureGamepad::Touch(const TouchInput &input) {
 			__CtrlSetAnalogXY(analogStick_, 0, 0);
 			analogStick_ = -1;
 		}
+		ReleaseCameraDrag();
 		g_activeGesturePointers.clear();
 		return false;
 	}
@@ -1234,7 +1316,8 @@ bool GestureGamepad::Touch(const TouchInput &input) {
 			lastY_ = input.y;
 			downX_ = input.x;
 			downY_ = input.y;
-			analogStick_ = AnalogGestureStickIndex(zone);
+			// Camera drag replaces the analog stick gesture.
+			analogStick_ = zone.iCameraDrag == (int)CameraDragOutput::OFF ? AnalogGestureStickIndex(zone) : -1;
 
 			const float now = time_now_d();
 			if (now - lastTapRelease_ < 0.3f && !haveDoubleTapped_) {
@@ -1307,6 +1390,12 @@ void GestureGamepad::Draw(UIContext &dc) {
 }
 
 void GestureGamepad::Update() {
+	if (GetZone().iCameraDrag != (int)CameraDragOutput::OFF) {
+		// Uses the movement up, so it replaces the swipes.
+		UpdateCameraDrag();
+		return;
+	}
+
 	const float th = 1.0f;
 	float dx = deltaX_ * g_display.dpi_scale_x * GetZone().fSwipeSensitivity;
 	float dy = deltaY_ * g_display.dpi_scale_y * GetZone().fSwipeSensitivity;

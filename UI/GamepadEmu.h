@@ -25,6 +25,7 @@
 #include "Core/ConfigValues.h"
 #include "Core/CoreParameter.h"
 #include "Core/HLE/sceCtrl.h"
+#include "UI/CameraDrag.h"
 #include "UI/EmuScreen.h"
 
 struct TouchControlConfig;
@@ -225,6 +226,9 @@ protected:
 
 private:
 	const GestureControlConfig &GetZone();
+	void UpdateCameraDrag();
+	void ReleaseCameraDrag();
+	void ReleaseCameraInputs();
 
 	int zoneIndex_;
 	float lastX_ = 0.0f;
@@ -242,6 +246,11 @@ private:
 	bool swipeUpReleased_ = true;
 	bool swipeDownReleased_ = true;
 	bool haveDoubleTapped_ = false;
+	CameraDragAxis cameraX_;
+	CameraDragAxis cameraY_;
+	double lastCameraUpdate_ = 0.0;
+	uint32_t cameraButtons_ = 0;  // The buttons camera drag is holding down.
+	int cameraStick_ = -1;  // The stick camera drag has moved off center, or -1.
 	ControlMapper* controlMapper_;
 };
 

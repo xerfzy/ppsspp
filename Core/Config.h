@@ -168,6 +168,12 @@ struct GestureControlConfig : public ConfigBlock {
 	int iDoubleTapGesture = 0;
 	int iAnalogGesture = (int)AnalogGestureStick::OFF;
 	float fAnalogGestureSensitivity = 1.0f;
+	int iCameraDrag = (int)CameraDragOutput::OFF;
+	float fCameraDragSensitivityX = 1.0f;
+	float fCameraDragSensitivityY = 1.0f;
+	float fCameraDragDeadzone = 0.2f;
+	float fCameraDirectSensitivity = 1.0f;
+	bool bCameraDragInvertY = false;
 
 	bool CanResetToDefault() const override { return true; }
 	bool ResetToDefault(std::string_view blockName) override;

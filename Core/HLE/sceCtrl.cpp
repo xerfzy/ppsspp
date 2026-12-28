@@ -25,6 +25,7 @@
 #include "Common/Serialize/SerializeFuncs.h"
 #include "Common/Math/math_util.h"
 #include "Core/CoreTiming.h"
+#include "Core/DirectCamera.h"
 #include "Core/HLE/HLE.h"
 #include "Core/HLE/ErrorCodes.h"
 #include "Core/HLE/FunctionWrappers.h"
@@ -598,6 +599,7 @@ static int sceCtrlGetIdleCancelThreshold(u32 idleResetPtr, u32 idleBackPtr)
 
 int sceCtrlReadBufferPositive(u32 ctrlDataPtr, u32 nBufs)
 {
+	DirectCamera_OnPadRead();
 	int done = __CtrlReadBuffer(ctrlDataPtr, nBufs, false, false);
 	hleEatCycles(330);
 	if (done != 0) {

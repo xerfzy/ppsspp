@@ -358,3 +358,12 @@ enum class AnalogGestureStick : int {
 	LEFT = 1,
 	RIGHT = 2,
 };
+
+// What dragging in a gesture zone drives, when it's used to turn the camera.
+enum class CameraDragOutput : int {
+	OFF = 0,
+	FACE_BUTTONS = 1,
+	DPAD = 2,
+	LEFT_STICK = 3,
+	RIGHT_STICK = 4,
+};

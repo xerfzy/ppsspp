@@ -102,6 +102,7 @@ list(APPEND UISource
 	TouchControlLayoutScreen.cpp
 	TouchControlVisibilityScreen.h
 	TouchControlVisibilityScreen.cpp
+	CameraDrag.h
 	GamepadEmu.h
 	GamepadEmu.cpp
 	JoystickHistoryView.h

@@ -919,6 +919,12 @@ static constexpr ConfigSetting gestureControlSettings[] = {
 	ConfigSetting("GestureControlEnabled", SETTING(g_Config.gestureControls[0], bGestureControlEnabled), false, CfgFlag::PER_GAME),
 	ConfigSetting("AnalogGesture", SETTING(g_Config.gestureControls[0], iAnalogGesture), (int)AnalogGestureStick::OFF, &AnalogGestureToString, &AnalogGestureFromString, CfgFlag::PER_GAME),
 	ConfigSetting("AnalogGestureSensibility", SETTING(g_Config.gestureControls[0], fAnalogGestureSensitivity), 1.0f, CfgFlag::PER_GAME),
+	ConfigSetting("CameraDrag", SETTING(g_Config.gestureControls[0], iCameraDrag), (int)CameraDragOutput::OFF, CfgFlag::PER_GAME),
+	ConfigSetting("CameraDragSensitivityX", SETTING(g_Config.gestureControls[0], fCameraDragSensitivityX), 1.0f, CfgFlag::PER_GAME),
+	ConfigSetting("CameraDragSensitivityY", SETTING(g_Config.gestureControls[0], fCameraDragSensitivityY), 1.0f, CfgFlag::PER_GAME),
+	ConfigSetting("CameraDragDeadzone", SETTING(g_Config.gestureControls[0], fCameraDragDeadzone), 0.2f, CfgFlag::PER_GAME),
+	ConfigSetting("CameraDirectSensitivity", SETTING(g_Config.gestureControls[0], fCameraDirectSensitivity), 1.0f, CfgFlag::PER_GAME),
+	ConfigSetting("CameraDragInvertY", SETTING(g_Config.gestureControls[0], bCameraDragInvertY), false, CfgFlag::PER_GAME),
 };
 
 // The alternative speeds used to be stored as frame rates, out of 60.

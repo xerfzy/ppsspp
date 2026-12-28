@@ -427,6 +427,8 @@ add_library(Core STATIC
 	HLE/sceChkreg.h
 	HLE/sceChnnlsv.cpp
 	HLE/sceChnnlsv.h
+	DirectCamera.cpp
+	DirectCamera.h
 	HLE/sceCtrl.cpp
 	HLE/sceCtrl.h
 	HLE/sceDeflt.cpp
