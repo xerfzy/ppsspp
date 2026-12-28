@@ -145,6 +145,8 @@ android {
 			signingConfig = signingConfigs.getByName("debug")
 		}
 		create("optimized") {
+			// Installs next to an official PPSSPP, which is signed with another key.
+			applicationIdSuffix = ".cameradrag"
 			isMinifyEnabled = false
 			isJniDebuggable = true
 			signingConfig = signingConfigs.getByName("debug")
